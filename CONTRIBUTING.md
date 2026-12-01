@@ -14,21 +14,20 @@ behavior.
 
 ## Development
 
-The Rust and TypeScript workspaces are not scaffolded yet. Until they are:
-
-```bash
-make check
-```
-
-validates the JSON schemas and local documentation links.
-
-When the scaffold lands, the expected commands are:
-
 ```bash
 make setup
 make check
-make accept
+make dev
 ```
+
+`make check` runs Rust format, Clippy, Rust tests, TypeScript typecheck, Biome,
+Bun tests, the web build, and the schema and documentation link checks.
+
+`make dev` runs the Gateway on `127.0.0.1:8787` and the web shell on
+`127.0.0.1:5173`.
+
+The Gateway and Worker behavior is still a Phase 0 skeleton. `make accept` is
+added by the Phase 0 acceptance ticket.
 
 ## Contribution license
 

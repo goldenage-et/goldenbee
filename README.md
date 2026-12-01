@@ -73,17 +73,22 @@ Phase 0 is one usable journey:
 See [PHASE-0.md](PHASE-0.md) for the exact acceptance journey. Commands in that
 document describe the target and are not yet available.
 
-## Development checks
-
-Until the code scaffold lands, `make check` validates the schemas and local
-documentation links:
+## Development
 
 ```bash
+make setup
 make check
+make dev
 ```
 
-The full Rust and TypeScript checks will replace this target as Phase 0 is
-implemented.
+`make check` runs Rust format, Clippy and tests, TypeScript typecheck, Biome,
+Bun tests, the web build, and the schema and documentation link checks.
+
+`make dev` runs the Gateway on `127.0.0.1:8787` and the web shell on
+`127.0.0.1:5173`. The web shell proxies `/health` to the Gateway.
+
+The Gateway and Worker surfaces are a skeleton at this stage. Phase 0 behavior
+arrives in the numbered tickets described in [PHASE-0.md](PHASE-0.md).
 
 ## Provider
 

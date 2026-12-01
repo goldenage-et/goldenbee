@@ -1,0 +1,17 @@
+[package]
+name = "worker-core"
+description = "Goldenbee Worker runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+common = { path = "../common" }
+platform = { path = "../platform" }
+provider = { path = "../provider" }
+
+[lints]
+workspace = true

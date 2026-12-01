@@ -9,6 +9,10 @@ it reaches a runnable release.
 
 ### Added
 
+- Rust workspace, Gateway health endpoint, Worker CLI shell, TypeScript Gateway
+  SDK and React web shell.
+- Shadcn UI kit and Tailwind theme for the web shell.
+- Make targets for setup, checks, development and documentation validation.
 - Product definition for the Slack-like agent workspace.
 - Glossary, architecture, decisions and Phase 0 specification.
 - HTTP and WebSocket protocol draft.
