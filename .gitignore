@@ -1,0 +1,53 @@
+# Rust
+target/
+**/*.rs.bk
+
+# JavaScript / Bun
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+coverage/
+**/coverage/
+*.tsbuildinfo
+.vite/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+worker.credentials.json
+*.credential.json
+providers.local.json
+provider-accounts/
+**/provider-accounts/
+
+# Runtime state
+.goldenbee/
+data/
+workspace/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# Local development and agent state
+.opencode/
+.gitnexus/
+.claude/
+CLAUDE.md
+.scratch/
+docs/evidence/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/

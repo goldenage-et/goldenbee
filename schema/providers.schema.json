@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://goldenbee.dev/schema/v1/providers.schema.json",
+  "title": "Goldenbee provider configuration",
+  "description": "Worker-owned provider catalog. Credentials are references, never raw secrets. The same file may be shared by many Workers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "accounts"],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Provider configuration schema version."
+    },
+    "accounts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/account" }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,63}/.+$"
+      },
+      "description": "Named model references. Alias names are lowercase identifiers."
+    }
+  },
+  "$defs": {
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "adapter", "auth", "models"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Stable account id used in account/model references."
+        },
+        "adapter": {
+          "type": "string",
+          "enum": [
+            "mock",
+            "openai",
+            "openai-responses",
+            "openai-compatible",
+            "azure-openai",
+            "anthropic",
+            "gemini",
+            "deepseek",
+            "groq",
+            "ollama",
+            "openrouter",
+            "opencode",
+            "azure-ai",
+            "bedrock"
+          ]
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "Base URL override for endpoint-backed adapters."
+        },
+        "auth": {
+          "type": "string",
+          "enum": [
+            "none",
+            "api_key",
+            "google_adc",
+            "google_service_account",
+            "azure_api_key",
+            "azure_client_secret",
+            "aws_default_chain",
+            "aws_static",
+            "aws_bearer_key"
+          ]
+        },
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^(env|file):.+$",
+          "description": "Secret reference, for example env:OPENAI_API_KEY or file:/run/secrets/openai.key."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "local": {
+          "type": "boolean",
+          "default": false,
+          "description": "True for a loopback or on-machine provider."
+        },
+        "default_model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Model id used when the account is selected without an explicit model."
+        },
+        "options": {
+          "$ref": "#/$defs/options"
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/model" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "auth": {
+                "enum": ["api_key", "azure_api_key", "aws_bearer_key"]
+              }
+            },
+            "required": ["auth"]
+          },
+          "then": {
+            "required": ["credential_ref"]
+          }
+        }
+      ]
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "azure_deployment": { "type": "string" },
+        "azure_api_version": { "type": "string" },
+        "azure_endpoint": { "type": "string", "format": "uri" },
+        "google_project": { "type": "string" },
+        "google_location": { "type": "string" },
+        "gemini_backend": {
+          "type": "string",
+          "enum": ["google", "vertex"]
+        },
+        "aws_region": { "type": "string" },
+        "opencode_service": {
+          "type": "string",
+          "enum": ["go", "zen"]
+        },
+        "opencode_api": {
+          "type": "string",
+          "enum": ["chat_completions", "responses", "messages", "generate_content"]
+        },
+        "opencode_user_agent": { "type": "string" },
+        "opencode_session_id": { "type": "string" }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Concrete provider model identifier."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "description": "Optional. A model without a mode is listed but not executable.",
+          "enum": [
+            "chat",
+            "completion",
+            "responses",
+            "embedding",
+            "rerank",
+            "image_generation",
+            "image_edit",
+            "video_generation",
+            "audio_speech",
+            "audio_transcription",
+            "realtime",
+            "ocr",
+            "decisions",
+            "evaluation",
+            "moderation",
+            "search",
+            "extraction",
+            "guardrail",
+            "vector_store"
+          ]
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "context_window": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "max_output": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "tool_calling": {
+          "type": "boolean",
+          "default": false
+        },
+        "streaming": {
+          "type": "boolean",
+          "default": true
+        },
+        "input_modalities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["text", "image", "audio", "video", "file", "embedding", "json"]
+          },
+          "default": ["text"]
+        },
+        "output_modalities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["text", "image", "audio", "video", "file", "embedding", "json"]
+          },
+          "default": ["text"]
+        },
+        "pricing": {
+          "$ref": "#/$defs/pricing"
+        },
+        "metadata_incomplete": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input_per_million": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output_per_million": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_read_per_million": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cache_write_per_million": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

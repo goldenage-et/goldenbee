@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://goldenbee.dev/schema/v1/worker.schema.json",
+  "title": "Goldenbee Worker configuration",
+  "description": "Logical schema for worker.toml. The file format is TOML; this JSON shape documents and validates the same fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "gateway", "worker", "provider", "agents"],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Worker configuration schema version."
+    },
+    "gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^(wss?|https?)://",
+          "description": "Gateway Worker link base URL."
+        },
+        "worker_id": {
+          "type": "string",
+          "pattern": "^wkr_[0-9a-f-]{36}$",
+          "description": "Assigned after join."
+        },
+        "credential_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to the Worker credential file. Stored with mode 0600."
+        },
+        "enrollment_token": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One-time invite token used by the join command. Never commit it."
+        }
+      },
+      "anyOf": [
+        { "required": ["credential_file"] },
+        { "required": ["enrollment_token"] }
+      ]
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "data_dir", "workspace_root"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Unique Worker name inside the Workspace."
+        },
+        "data_dir": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Worker data directory for SQLite, inbox, outbox and logs."
+        },
+        "workspace_root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Root containing per-Agent file workspaces."
+        },
+        "max_sessions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 8
+        },
+        "log_level": {
+          "type": "string",
+          "enum": ["trace", "debug", "info", "warn", "error"],
+          "default": "info"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to providers.json. Absolute or relative to the Worker config."
+        },
+        "default": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}/.+$",
+          "description": "Default account/model reference."
+        },
+        "allow": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Optional allowlist of account/model patterns for this Worker."
+        },
+        "aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}/.+$"
+          },
+          "description": "Worker-local aliases overriding provider-file aliases."
+        }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dir"],
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Directory containing one folder per Agent with AGENT.md."
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Directory containing SKILL.md folders."
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "servers": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/mcpServer" }
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_tool_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 128
+        },
+        "max_wall_time_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 600000
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "default": 1048576
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["trace", "debug", "info", "warn", "error"],
+          "default": "info"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["pretty", "json"],
+          "default": "pretty"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "mcpServer": {
+      "oneOf": [
+        { "$ref": "#/$defs/mcpStdioServer" },
+        { "$ref": "#/$defs/mcpHttpServer" }
+      ]
+    },
+    "mcpStdioServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transport", "command"],
+      "properties": {
+        "transport": { "const": "stdio" },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute executable path or allowlisted command."
+        },
+        "args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Values may be env: references."
+        },
+        "enabled": { "type": "boolean", "default": true },
+        "allowed_tools": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Explicit tool allowlist. Empty grants no tools."
+        },
+        "startup_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000,
+          "default": 30000
+        },
+        "call_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000,
+          "default": 120000
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "default": 1048576
+        }
+      }
+    },
+    "mcpHttpServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transport", "url"],
+      "properties": {
+        "transport": { "const": "streamable_http" },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Header values may be env: references. Never log them."
+        },
+        "enabled": { "type": "boolean", "default": true },
+        "allowed_tools": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "allowed_hosts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "allow_loopback": { "type": "boolean", "default": false },
+        "allow_insecure_http": { "type": "boolean", "default": false },
+        "startup_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000,
+          "default": 30000
+        },
+        "call_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000,
+          "default": 120000
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "default": 1048576
+        }
+      }
+    }
+  }
+}

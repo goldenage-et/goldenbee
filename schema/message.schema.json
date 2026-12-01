@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://goldenbee.dev/schema/v1/message.schema.json",
+  "title": "Goldenbee Message",
+  "description": "One Message in a Channel, Chat or Thread. Side chats are Chats. Messages are the delivery unit; there is no Task entity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "workspace_id",
+    "conversation_kind",
+    "conversation_id",
+    "seq",
+    "sender",
+    "kind",
+    "parts",
+    "created_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^msg_[0-9a-f-]{36}$"
+    },
+    "workspace_id": {
+      "type": "string",
+      "pattern": "^ws_[0-9a-f-]{36}$"
+    },
+    "conversation_kind": {
+      "type": "string",
+      "enum": ["channel", "chat", "thread"]
+    },
+    "conversation_id": {
+      "type": "string",
+      "pattern": "^(chn|cht|thr)_[0-9a-f-]{36}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Gateway-assigned sequence within the conversation."
+    },
+    "sender": {
+      "$ref": "#/$defs/sender"
+    },
+    "recipients": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/principal" },
+      "description": "Explicit recipients. Empty means the conversation audience."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["request", "progress", "result", "question", "answer", "system"]
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/part" }
+    },
+    "reply_to": {
+      "type": "string",
+      "pattern": "^msg_[0-9a-f-]{36}$",
+      "description": "Message being replied to."
+    },
+    "work_id": {
+      "type": "string",
+      "pattern": "^work_[0-9a-f-]{36}$",
+      "description": "Internal correlation id for a Request and its Progress, Question, Answer and Result messages. Not a Task."
+    },
+    "session_ref": {
+      "type": "string",
+      "description": "Opaque Worker-owned Session reference. The Gateway does not read the Session."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Non-secret message metadata."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "edited_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "conversation_kind": { "const": "channel" } },
+        "required": ["conversation_kind"]
+      },
+      "then": {
+        "properties": { "conversation_id": { "pattern": "^chn_[0-9a-f-]{36}$" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "conversation_kind": { "const": "chat" } },
+        "required": ["conversation_kind"]
+      },
+      "then": {
+        "properties": { "conversation_id": { "pattern": "^cht_[0-9a-f-]{36}$" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "conversation_kind": { "const": "thread" } },
+        "required": ["conversation_kind"]
+      },
+      "then": {
+        "properties": { "conversation_id": { "pattern": "^thr_[0-9a-f-]{36}$" } }
+      }
+    }
+  ],
+  "$defs": {
+    "principal": {
+      "oneOf": [
+        { "$ref": "#/$defs/userPrincipal" },
+        { "$ref": "#/$defs/agentPrincipal" }
+      ]
+    },
+    "sender": {
+      "oneOf": [
+        { "$ref": "#/$defs/userPrincipal" },
+        { "$ref": "#/$defs/agentPrincipal" },
+        { "$ref": "#/$defs/systemPrincipal" }
+      ]
+    },
+    "userPrincipal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "user_id"],
+      "properties": {
+        "kind": { "const": "user" },
+        "user_id": {
+          "type": "string",
+          "pattern": "^usr_[0-9a-f-]{36}$"
+        }
+      }
+    },
+    "agentPrincipal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "address"],
+      "properties": {
+        "kind": { "const": "agent" },
+        "address": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_-]{0,63}$",
+          "description": "Canonical worker/agent address."
+        }
+      }
+    },
+    "systemPrincipal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "system" }
+      }
+    },
+    "part": {
+      "oneOf": [
+        { "$ref": "#/$defs/textPart" },
+        { "$ref": "#/$defs/artifactPart" },
+        { "$ref": "#/$defs/toolPart" },
+        { "$ref": "#/$defs/statusPart" }
+      ]
+    },
+    "textPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "text" },
+        "format": {
+          "type": "string",
+          "enum": ["plain", "markdown"],
+          "default": "markdown"
+        },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "artifactPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "artifact_id", "name", "media_type", "size", "digest"],
+      "properties": {
+        "type": { "const": "artifact" },
+        "artifact_id": {
+          "type": "string",
+          "pattern": "^art_[0-9a-f-]{36}$"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "media_type": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0 },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "toolPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "call_id", "name", "state"],
+      "properties": {
+        "type": { "const": "tool" },
+        "call_id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "state": {
+          "type": "string",
+          "enum": ["started", "completed", "failed", "uncertain"]
+        },
+        "summary": { "type": "string" }
+      }
+    },
+    "statusPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "state"],
+      "properties": {
+        "type": { "const": "status" },
+        "state": {
+          "type": "string",
+          "enum": ["queued", "delivered", "working", "waiting", "completed", "failed", "cancelled", "uncertain"]
+        },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a defect in the Gateway, Worker, web client, SDK or documentation.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include Worker credentials, invite links, provider keys, private messages or local filesystem paths.
+        For a security issue, use SECURITY.md instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Goldenbee version, release tag or commit.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Gateway
+        - Worker
+        - Web client
+        - Gateway SDK
+        - Documentation
+        - Schema
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Steps, config shape and redacted logs.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, deployment shape, VPN or public, Gateway and Worker host shape.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed secrets, invite links, provider keys and private message content.
+          required: true
+        - label: I searched existing issues.
+          required: true
